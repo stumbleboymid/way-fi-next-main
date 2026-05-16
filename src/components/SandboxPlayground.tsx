@@ -57,8 +57,15 @@ const STAGES: Stage[] = [
     }
 ];
 
+const CONTEXTS = [
+    { id: 'inmuebles', name: 'Sector Inmobiliario', focus: 'Casas y Terrenos' },
+    { id: 'productos', name: 'Venta de Productos', focus: 'Retail & E-commerce' },
+    { id: 'leads', name: 'Captación de Leads', focus: 'Servicios Profesionales' }
+];
+
 export default function SandboxPlayground() {
     const [activeStageIndex, setActiveStageIndex] = useState(0);
+    const [activeContextIndex, setActiveContextIndex] = useState(0);
     const [progress, setProgress] = useState(0);
     const [isSimulating, setIsSimulating] = useState(false);
     const [isWaiting, setIsWaiting] = useState(false);
@@ -68,8 +75,10 @@ export default function SandboxPlayground() {
     const isInView = useInView(containerRef, { amount: 0.6 });
     
     const waitTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const startTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const activeStage = STAGES[activeStageIndex];
+    const currentContext = CONTEXTS[activeContextIndex];
 
     const runConfetti = useCallback((type: string) => {
         if (!containerRef.current) return;
@@ -128,9 +137,12 @@ export default function SandboxPlayground() {
     // 3. Manejo de la Espera (Pausa entre etapas o ciclo)
     useEffect(() => {
         if (isInView && isWaiting) {
-            const waitTime = activeStageIndex === 2 ? 10000 : 3000;
+            const waitTime = activeStageIndex === 2 ? 5000 : 2000;
             
             waitTimerRef.current = setTimeout(() => {
+                if (activeStageIndex === 2) {
+                    setActiveContextIndex(prev => (prev + 1) % CONTEXTS.length);
+                }
                 const nextIndex = (activeStageIndex + 1) % STAGES.length;
                 setActiveStageIndex(nextIndex);
                 setProgress(0);
@@ -145,11 +157,14 @@ export default function SandboxPlayground() {
         };
     }, [isInView, isWaiting, activeStageIndex]);
 
-    // 4. Disparo inicial al entrar por primera vez
+    // 4. Disparo inicial con delay de 3s
     useEffect(() => {
         if (isInView && !isSimulating && !isWaiting && progress === 0) {
-            setIsSimulating(true);
+            startTimerRef.current = setTimeout(() => {
+                setIsSimulating(true);
+            }, 3000);
         }
+        return () => { if (startTimerRef.current) clearTimeout(startTimerRef.current); };
     }, [isInView, isSimulating, isWaiting, progress]);
 
     return (
@@ -162,9 +177,24 @@ export default function SandboxPlayground() {
                     <h2 className="text-4xl md:text-6xl font-black mb-8 tracking-tighter text-slate-900 leading-none">
                         Tu Motor de <span className="text-cyan-500 italic">Ventas Inteligente.</span>
                     </h2>
-                    <p className="text-slate-500 text-lg max-w-2xl mx-auto font-medium leading-relaxed">
+                    <p className="text-slate-500 text-lg max-w-2xl mx-auto font-medium leading-relaxed mb-6">
                         Way-FI opera por ti. Quédate en esta sección y observa cómo el ecosistema recorre automáticamente las 3 etapas de tu crecimiento.
                     </p>
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            key={currentContext.id}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="inline-block px-6 py-2 rounded-2xl bg-slate-50 border border-slate-100"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Simulando:</span>
+                                <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">{currentContext.name}</span>
+                            </div>
+                        </motion.div>
+                    </AnimatePresence>
                 </div>
 
                 <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
@@ -174,12 +204,20 @@ export default function SandboxPlayground() {
                         {STAGES.map((s, idx) => {
                             const Icon = s.icon;
                             return (
-                                <div
+                                <button
                                     key={s.id}
+                                    onClick={() => {
+                                        if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
+                                        setActiveStageIndex(idx);
+                                        setProgress(0);
+                                        setCurrentMilestone('');
+                                        setIsWaiting(false);
+                                        setIsSimulating(true);
+                                    }}
                                     className={`p-6 rounded-[32px] border-2 transition-all text-left relative overflow-hidden ${
                                         activeStageIndex === idx 
                                         ? 'bg-white border-cyan-500 shadow-2xl shadow-cyan-500/10 scale-[1.02] z-20' 
-                                        : 'bg-slate-50/50 border-transparent text-slate-400 opacity-60'
+                                        : 'bg-slate-50/50 border-transparent text-slate-400 opacity-60 hover:opacity-100 hover:bg-white'
                                     }`}
                                 >
                                     <div className="flex items-center gap-4 relative z-10">
@@ -194,7 +232,7 @@ export default function SandboxPlayground() {
                                     {activeStageIndex === idx && (isSimulating || isWaiting) && (
                                         <motion.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} className="absolute bottom-0 left-0 h-1 bg-cyan-500/30" />
                                     )}
-                                </div>
+                                </button>
                             );
                         })}
                         
@@ -279,10 +317,10 @@ export default function SandboxPlayground() {
                                                     <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
                                                 </div>
                                                 <div className="p-5 space-y-4 text-left">
-                                                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="w-4/5 bg-white p-3 rounded-2xl rounded-tl-none text-[9px] font-bold text-slate-600 shadow-sm border border-slate-100">¿Cuál es tu objetivo comercial?</motion.div>
-                                                    <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1 }} className="w-3/5 bg-cyan-600 p-3 rounded-2xl rounded-tr-none text-[9px] font-bold text-white ml-auto shadow-md">Escalar mis ventas al 200%.</motion.div>
+                                                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="w-4/5 bg-white p-3 rounded-2xl rounded-tl-none text-[9px] font-bold text-slate-600 shadow-sm border border-slate-100">¿Interesado en {currentContext.name}?</motion.div>
+                                                    <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1 }} className="w-3/5 bg-cyan-600 p-3 rounded-2xl rounded-tr-none text-[9px] font-bold text-white ml-auto shadow-md">¡Sí! Busco algo urgente.</motion.div>
                                                     {isSimulating && progress > 60 && (
-                                                        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-full bg-emerald-500 text-white p-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-center shadow-lg">Perfil Calificado ⭐⭐⭐</motion.div>
+                                                        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-full bg-emerald-500 text-white p-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-center shadow-lg">Lead Calificado ⭐⭐⭐</motion.div>
                                                     )}
                                                 </div>
                                             </div>

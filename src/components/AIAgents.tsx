@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Bot, Sparkles, Cpu, Zap, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const agents = [
     {
@@ -31,6 +31,19 @@ const agents = [
 
 export default function AIAgents() {
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+    const [agentOrder, setAgentOrder] = useState([0, 1, 2]);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setAgentOrder(prev => {
+                const next = [...prev];
+                const first = next.shift()!;
+                next.push(first);
+                return next;
+            });
+        }, 8000);
+        return () => clearInterval(interval);
+    }, []);
 
     return (
         <section 
@@ -60,56 +73,65 @@ export default function AIAgents() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-7xl mx-auto">
-                    {agents.map((agent, i) => (
-                        <motion.div
-                            key={i}
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            onMouseEnter={() => setHoveredIndex(i)}
-                            onMouseLeave={() => setHoveredIndex(null)}
-                            className="group relative"
-                        >
-                            {/* Card Style - Force Light Background */}
-                            <div className={`relative overflow-hidden rounded-[40px] border border-slate-200 transition-all duration-700 bg-white ${hoveredIndex === i ? 'shadow-2xl -translate-y-2' : 'shadow-sm'}`}>
-                                
-                                {/* Header Tab Style */}
-                                <div className="flex border-b border-slate-100 bg-slate-50/50">
-                                    <div className={`px-6 py-3 border-r border-slate-100 text-[9px] font-black uppercase tracking-widest ${hoveredIndex === i ? `text-${agent.color}-600` : 'text-slate-500'}`}>
-                                        Agent_Profile
-                                    </div>
-                                    <div className="px-6 py-3 text-[9px] font-mono text-slate-400">v1.0.4</div>
-                                </div>
-
-                                {/* Image Container - Deep Cleaned */}
-                                <div className="relative aspect-[3/4] overflow-hidden grayscale-[20%] group-hover:grayscale-0 transition-all duration-1000">
-                                    <Image
-                                        src={agent.image}
-                                        alt={agent.name}
-                                        fill
-                                        className="object-cover group-hover:scale-105 transition-transform duration-1000"
-                                    />
-                                    {/* Gradient to smooth image into card info */}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent opacity-40" />
-                                </div>
-
-                                {/* Info Content */}
-                                <div className="p-10 bg-white">
-                                    <span className={`text-[10px] font-black uppercase tracking-widest mb-3 block text-${agent.color}-600`}>{agent.role}</span>
-                                    <h3 className="text-2xl font-black text-slate-900 mb-4">{agent.name}</h3>
-                                    <p className="text-sm text-slate-500 leading-relaxed font-medium mb-10 h-20">
-                                        {agent.description}
-                                    </p>
+                    {agentOrder.map((originalIdx, i) => {
+                        const agent = agents[originalIdx];
+                        return (
+                            <motion.div
+                                key={agent.name}
+                                layout
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ 
+                                    opacity: { duration: 0.8 },
+                                    layout: { duration: 1, ease: "easeInOut" }
+                                }}
+                                onMouseEnter={() => setHoveredIndex(originalIdx)}
+                                onMouseLeave={() => setHoveredIndex(null)}
+                                className="group relative"
+                            >
+                                {/* Card Style - Force Light Background */}
+                                <div className={`relative overflow-hidden rounded-[40px] border border-slate-200 transition-all duration-700 bg-white ${hoveredIndex === originalIdx ? 'shadow-2xl -translate-y-2' : 'shadow-sm'}`}>
                                     
-                                    <button
-                                        onClick={() => window.dispatchEvent(new CustomEvent('open-concierge', { detail: { message: `Hola, me interesa la ayuda de ${agent.name}.` } }))}
-                                        className="w-full py-5 bg-slate-50 rounded-2xl flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-slate-900 hover:text-white transition-all border border-slate-100 text-slate-900"
-                                    >
-                                        Invocar Agente <ChevronRight size={14} />
-                                    </button>
+                                    {/* Header Tab Style */}
+                                    <div className="flex border-b border-slate-100 bg-slate-50/50">
+                                        <div className={`px-6 py-3 border-r border-slate-100 text-[9px] font-black uppercase tracking-widest ${hoveredIndex === originalIdx ? `text-${agent.color}-600` : 'text-slate-500'}`}>
+                                            Agent_Profile
+                                        </div>
+                                        <div className="px-6 py-3 text-[9px] font-mono text-slate-400">v1.0.4</div>
+                                    </div>
+
+                                    {/* Image Container - Deep Cleaned */}
+                                    <div className="relative aspect-[3/4] overflow-hidden grayscale-[20%] group-hover:grayscale-0 transition-all duration-1000">
+                                        <Image
+                                            src={agent.image}
+                                            alt={agent.name}
+                                            fill
+                                            className="object-cover group-hover:scale-105 transition-transform duration-1000"
+                                        />
+                                        {/* Gradient to smooth image into card info */}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent opacity-40" />
+                                    </div>
+
+                                    {/* Info Content */}
+                                    <div className="p-10 bg-white">
+                                        <span className={`text-[10px] font-black uppercase tracking-widest mb-3 block text-${agent.color}-600`}>{agent.role}</span>
+                                        <h3 className="text-2xl font-black text-slate-900 mb-4">{agent.name}</h3>
+                                        <p className="text-sm text-slate-500 leading-relaxed font-medium mb-10 h-20">
+                                            {agent.description}
+                                        </p>
+                                        
+                                        <button
+                                            onClick={() => window.dispatchEvent(new CustomEvent('open-concierge', { detail: { message: `Hola, me interesa la ayuda de ${agent.name}.` } }))}
+                                            className="w-full py-5 bg-slate-50 rounded-2xl flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-slate-900 hover:text-white transition-all border border-slate-100 text-slate-900"
+                                        >
+                                            Invocar Agente <ChevronRight size={14} />
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        </motion.div>
-                    ))}
+                            </motion.div>
+                        );
+                    })}
                 </div>
             </div>
         </section>

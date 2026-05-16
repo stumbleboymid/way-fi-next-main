@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
 import { 
     Sparkles, Upload, Zap, ArrowRight, 
     Code2, Eye, Terminal, CheckCircle2, 
@@ -15,13 +15,15 @@ const CAMPAIGNS: any = {
         title: "Estrategia Automotriz",
         logic: { model: "Vision-Pro", process: "Object_Detection", automation: "Meta_API" },
         copy: "Libera la potencia. El nuevo deportivo que redefine el camino. Crédito instantáneo vía WhatsApp.",
-        visual: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80"
+        visual: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        specs: { model: "Sport Z", year: "2024", doors: "2", seats: "2" }
     },
     house: {
         title: "Estrategia Inmobiliaria",
         logic: { model: "Spatial-IA", process: "Structure_Analysis", automation: "n8n_Webhook" },
         copy: "Tu próximo hogar no es un sueño. Es una cita. Cualificación automática en 30 segundos.",
-        visual: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80"
+        visual: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
+        specs: { beds: "4", baths: "3 1/2", area: "320m2", parking: "2" }
     }
 };
 
@@ -30,7 +32,14 @@ export default function AICampaignSimulator() {
     const [customPreview, setCustomPreview] = useState<string | null>(null);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [logs, setLogs] = useState<string[]>([]);
+    const [socialPlatform, setSocialPlatform] = useState<'fb' | 'ig' | 'tk'>('fb');
+    const [isAutoCycling, setIsAutoCycling] = useState(false);
+    const [userInteracted, setUserInteracted] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const containerRef = useRef(null);
+    const isInView = useInView(containerRef, { amount: 0.3 });
+    const cycleTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const addLog = (msg: string) => {
         setLogs(prev => [...prev.slice(-4), `> ${msg}`]);
@@ -62,6 +71,40 @@ export default function AICampaignSimulator() {
         setSelection(type);
         setIsAnalyzing(false);
         addLog("Ecosistema listo para despliegue.");
+    };
+
+    // Auto-cycle platforms
+    useEffect(() => {
+        if (isInView && selection && !userInteracted) {
+            focusTimerRef.current = setTimeout(() => {
+                setIsAutoCycling(true);
+            }, 5000);
+        } else {
+            if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+            setIsAutoCycling(false);
+        }
+        return () => { if (focusTimerRef.current) clearTimeout(focusTimerRef.current); };
+    }, [isInView, selection, userInteracted]);
+
+    useEffect(() => {
+        if (isAutoCycling) {
+            cycleTimerRef.current = setInterval(() => {
+                setSocialPlatform(prev => {
+                    if (prev === 'fb') return 'ig';
+                    if (prev === 'ig') return 'tk';
+                    return 'fb';
+                });
+            }, 5000);
+        } else {
+            if (cycleTimerRef.current) clearInterval(cycleTimerRef.current);
+        }
+        return () => { if (cycleTimerRef.current) clearInterval(cycleTimerRef.current); };
+    }, [isAutoCycling]);
+
+    const handlePlatformClick = (p: 'fb' | 'ig' | 'tk') => {
+        setSocialPlatform(p);
+        setUserInteracted(true);
+        setIsAutoCycling(false);
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,9 +202,19 @@ export default function AICampaignSimulator() {
                                 <Terminal size={16} />
                                 <span className="text-[10px] font-black uppercase tracking-[0.2em] font-mono">Agent_Reasoning</span>
                             </div>
-                            <div className="px-8 py-5 flex items-center gap-3 text-slate-500">
-                                <Eye size={16} />
-                                <span className="text-[10px] font-black uppercase tracking-[0.2em]">Preview</span>
+                            <div className="flex-1 flex px-4">
+                                {['fb', 'ig', 'tk'].map((p) => (
+                                    <button 
+                                        key={p}
+                                        onClick={() => handlePlatformClick(p as any)}
+                                        className={`flex-1 text-[9px] font-black uppercase tracking-widest transition-colors relative ${socialPlatform === p ? 'text-white' : 'text-slate-600 hover:text-slate-400'}`}
+                                    >
+                                        {p.toUpperCase()}
+                                        {socialPlatform === p && (
+                                            <motion.div layoutId="social-tab" className="absolute bottom-0 left-4 right-4 h-0.5 bg-cyan-500 shadow-[0_0_8px_#22d3ee]" />
+                                        )}
+                                    </button>
+                                ))}
                             </div>
                         </div>
 
@@ -174,34 +227,71 @@ export default function AICampaignSimulator() {
                                         <div className="text-cyan-500 animate-pulse mt-8 border-t border-white/5 pt-4">Calculando ROI estimado... [88%]</div>
                                     </motion.div>
                                 ) : selection ? (
-                                    <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
-                                        <div className="text-emerald-400 bg-emerald-500/5 p-4 rounded-xl border border-emerald-500/20">
-                                            {`{ "intent": "GROWTH_READY", "output": "STRATEGY_GENERATED" }`}
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Anuncio Sugerido</span>
-                                            <p className="text-sm text-white italic leading-relaxed font-sans">
-                                                "{CAMPAIGNS[selection].copy}"
-                                            </p>
-                                        </div>
-
-                                        <div className="relative rounded-[32px] overflow-hidden border border-white/10 group h-44 shadow-2xl">
-                                            <img src={customPreview || CAMPAIGNS[selection].visual} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt="Strategy Result" />
-                                            <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent flex flex-col justify-end p-6">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                                                    <span className="text-[9px] font-black text-cyan-400 uppercase tracking-widest">Live_Draft_v1.0</span>
+                                    <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8 h-full flex flex-col justify-between">
+                                        <div className="space-y-6">
+                                            {/* REALISTIC PROFILE UI */}
+                                            <div className="flex items-center justify-between text-white border-b border-white/5 pb-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-xs shadow-lg ${socialPlatform === 'fb' ? 'bg-blue-600' : socialPlatform === 'ig' ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600' : 'bg-black border border-white/20'}`}>
+                                                        W
+                                                    </div>
+                                                    <div className="flex flex-col">
+                                                        <div className="flex items-center gap-1">
+                                                            <span className="text-[10px] font-black uppercase tracking-widest">Way-FI Official</span>
+                                                            <CheckCircle2 size={10} className="text-blue-400" />
+                                                        </div>
+                                                        <span className="text-[8px] text-slate-500 font-bold uppercase tracking-widest">Publicidad • {socialPlatform === 'fb' ? 'Sugerido' : socialPlatform === 'ig' ? 'Patrocinado' : 'Para ti'}</span>
+                                                    </div>
                                                 </div>
-                                                <h4 className="text-white text-xl font-black tracking-tight">{CAMPAIGNS[selection].title}</h4>
+                                            </div>
+
+                                            <div className={`relative rounded-[32px] overflow-hidden border border-white/10 group shadow-2xl bg-black transition-all duration-500 ${socialPlatform === 'tk' ? 'h-80 w-56 mx-auto' : socialPlatform === 'ig' ? 'h-64' : 'h-56'}`}>
+                                                <img src={customPreview || CAMPAIGNS[selection].visual} className={`w-full h-full object-cover transition-all duration-1000 ${socialPlatform === 'tk' ? 'scale-110 opacity-60' : 'group-hover:scale-105'}`} alt="Strategy Result" />
+                                                
+                                                <div className="absolute inset-0 flex flex-col justify-end p-6 bg-gradient-to-t from-black via-black/20 to-transparent">
+                                                    <p className={`text-white font-sans mb-3 ${socialPlatform === 'tk' ? 'text-[10px] font-black italic leading-tight' : 'text-[11px] leading-relaxed'}`}>
+                                                        {CAMPAIGNS[selection].copy}
+                                                    </p>
+                                                    <div className={`flex gap-3 ${socialPlatform === 'tk' ? 'flex-col' : ''}`}>
+                                                        <button className="px-6 py-2 bg-white text-black text-[9px] font-black uppercase tracking-widest rounded-full hover:bg-cyan-500">Más Info</button>
+                                                    </div>
+                                                </div>
+
+                                                {/* DATA OVERLAYS (ICONS) */}
+                                                <div className="absolute top-6 right-6 flex flex-col gap-2">
+                                                    {selection === 'house' && CAMPAIGNS[selection].specs && (
+                                                        <>
+                                                            <div className="px-3 py-2 bg-black/60 backdrop-blur-md rounded-xl flex items-center gap-2 border border-white/10 shadow-xl">
+                                                                <Layers size={12} className="text-cyan-400" />
+                                                                <span className="text-[9px] font-bold text-white">{CAMPAIGNS[selection].specs.beds} Rec.</span>
+                                                            </div>
+                                                            <div className="px-3 py-2 bg-black/60 backdrop-blur-md rounded-xl flex items-center gap-2 border border-white/10 shadow-xl">
+                                                                <RefreshCcw size={12} className="text-purple-400" />
+                                                                <span className="text-[9px] font-bold text-white">{CAMPAIGNS[selection].specs.baths} Baños</span>
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                    {selection === 'car' && CAMPAIGNS[selection].specs && (
+                                                        <>
+                                                            <div className="px-3 py-2 bg-black/60 backdrop-blur-md rounded-xl flex items-center gap-2 border border-white/10 shadow-xl">
+                                                                <Cpu size={12} className="text-cyan-400" />
+                                                                <span className="text-[9px] font-bold text-white">{CAMPAIGNS[selection].specs.year} Mod.</span>
+                                                            </div>
+                                                            <div className="px-3 py-2 bg-black/60 backdrop-blur-md rounded-xl flex items-center gap-2 border border-white/10 shadow-xl">
+                                                                <Rocket size={12} className="text-emerald-400" />
+                                                                <span className="text-[9px] font-bold text-white">{CAMPAIGNS[selection].specs.doors} Puertas</span>
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
 
                                         <button 
-                                            onClick={() => window.dispatchEvent(new CustomEvent('open-concierge', { detail: { message: `¡Hola! El simulador generó una ${CAMPAIGNS[selection].title} y quiero que la implementemos.` } }))}
-                                            className="w-full py-5 bg-white text-black font-black rounded-3xl flex items-center justify-center gap-3 hover:bg-cyan-500 transition-all uppercase text-[11px] tracking-[0.2em] shadow-xl group"
+                                            onClick={() => window.dispatchEvent(new CustomEvent('open-concierge', { detail: { message: `¡Hola! El simulador generó una ${CAMPAIGNS[selection].title} para ${socialPlatform.toUpperCase()} y quiero que la implementemos.` } }))}
+                                            className="w-full py-5 bg-white text-black font-black rounded-3xl flex items-center justify-center gap-3 hover:bg-cyan-500 transition-all uppercase text-[11px] tracking-[0.2em] shadow-xl group mt-4"
                                         >
-                                            Activar Ecosistema <Rocket size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                                            Activar en {socialPlatform.toUpperCase()} <Rocket size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                                         </button>
                                     </motion.div>
                                 ) : (

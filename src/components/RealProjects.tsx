@@ -13,21 +13,17 @@ import { useState, useEffect, useRef } from 'react';
 function RealEstateDemo() {
     const [messages, setMessages] = useState<any[]>([]);
     const [isTyping, setIsTyping] = useState(false);
+    const [isFinished, setIsFinished] = useState(false);
     const containerRef = useRef(null);
     const isInView = useInView(containerRef, { amount: 0.5 });
-    const [hasRun, setHasRun] = useState(false);
-
-    useEffect(() => {
-        if (isInView && !hasRun) {
-            runFlow();
-        } else if (!isInView) {
-            setMessages([]);
-            setHasRun(false);
-        }
-    }, [isInView]);
+    const flowIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
     const runFlow = async () => {
-        setHasRun(true);
+        if (isTyping || messages.length > 0) {
+            if (messages.length > 0) return;
+        }
+        
+        setIsFinished(false);
         setMessages([]);
         await new Promise(r => setTimeout(r, 800));
         setMessages([{ sender: 'user', text: '¡Hola! Me interesa la casa en Polanco.' }]);
@@ -51,7 +47,31 @@ function RealEstateDemo() {
             sender: 'bot', 
             text: 'Perfecto. Tengo disponible mañana a las 10:00 AM o 4:00 PM. ¿Cuál prefieres?' 
         }]);
+        setIsFinished(true);
     };
+
+    const restartDemo = () => {
+        setMessages([]);
+        setIsFinished(false);
+        setIsTyping(false);
+        runFlow();
+    };
+
+    useEffect(() => {
+        let timer: NodeJS.Timeout;
+        if (isInView) {
+            if (messages.length === 0 && !isTyping && !isFinished) {
+                runFlow();
+            } else if (isFinished) {
+                timer = setTimeout(() => {
+                    restartDemo();
+                }, 10000);
+            }
+        }
+        return () => {
+            if (timer) clearTimeout(timer);
+        };
+    }, [isInView, isFinished, messages.length, isTyping]);
 
     return (
         <div ref={containerRef} className="w-full h-[400px] bg-slate-50 dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-white/5 overflow-hidden flex flex-col shadow-inner">
@@ -92,24 +112,38 @@ function InsuranceDemo() {
     const [status, setStatus] = useState('idle'); // idle, uploading, extracting, ready
     const containerRef = useRef(null);
     const isInView = useInView(containerRef, { amount: 0.5 });
-    const [hasRun, setHasRun] = useState(false);
+    const [isFinished, setIsFinished] = useState(false);
     
     useEffect(() => {
-        if (isInView && !hasRun) {
-            startDemo();
-        } else if (!isInView) {
-            setStatus('idle');
-            setHasRun(false);
+        let timer: NodeJS.Timeout;
+        if (isInView) {
+            if (status === 'idle' && !isFinished) {
+                startDemo();
+            } else if (isFinished) {
+                timer = setTimeout(() => {
+                    restartDemo();
+                }, 10000);
+            }
         }
-    }, [isInView]);
+        return () => {
+            if (timer) clearTimeout(timer);
+        };
+    }, [isInView, status, isFinished]);
 
     const startDemo = async () => {
-        setHasRun(true);
+        setIsFinished(false);
         setStatus('uploading');
         await new Promise(r => setTimeout(r, 1200));
         setStatus('extracting');
         await new Promise(r => setTimeout(r, 1800));
         setStatus('ready');
+        setIsFinished(true);
+    };
+
+    const restartDemo = () => {
+        setStatus('idle');
+        setIsFinished(false);
+        startDemo();
     };
 
     return (
@@ -122,10 +156,24 @@ function InsuranceDemo() {
             </div>
 
             <div className="flex-1 flex flex-col gap-4">
-                <div className={`p-8 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 transition-all ${status === 'ready' ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-200 dark:border-white/10'}`}>
+                <div className={`p-8 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 transition-all relative overflow-hidden ${status === 'ready' ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-200 dark:border-white/10'}`}>
                     {status === 'idle' && <><FileText size={32} className="text-slate-300" /><span className="text-slate-400">Esperando Póliza/ID</span></>}
-                    {status === 'uploading' && <><RefreshCcw size={32} className="text-purple-500 animate-spin" /><span className="text-purple-500 font-bold">Subiendo Archivo...</span></>}
-                    {status === 'extracting' && <><Search size={32} className="text-cyan-500 animate-pulse" /><span className="text-cyan-500 font-bold">IA Analizando Datos...</span></>}
+                    {(status === 'uploading' || status === 'extracting') && (
+                        <div className="flex flex-col items-center gap-4">
+                            <div className="w-32 h-44 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-white/10 relative overflow-hidden flex flex-col items-center justify-center">
+                                <FileText size={40} className="text-slate-300 mb-2" />
+                                <div className="text-[8px] font-black uppercase text-slate-400">poliza_seguro.pdf</div>
+                                <motion.div 
+                                    animate={{ y: [0, 150, 0] }}
+                                    transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                                    className="absolute top-0 left-0 right-0 h-0.5 bg-cyan-500 shadow-[0_0_10px_#06b6d4] z-10"
+                                />
+                            </div>
+                            <span className={status === 'uploading' ? 'text-purple-500 font-bold' : 'text-cyan-500 font-bold'}>
+                                {status === 'uploading' ? 'Cargando PDF...' : 'IA Escaneando...'}
+                            </span>
+                        </div>
+                    )}
                     {status === 'ready' && <><CheckCircle2 size={32} className="text-emerald-500" /><span className="text-emerald-500 font-bold text-center">¡Datos Extraídos! <br /> Cotización generada.</span></>}
                 </div>
 
