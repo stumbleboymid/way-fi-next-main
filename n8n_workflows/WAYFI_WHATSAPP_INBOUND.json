@@ -1,0 +1,99 @@
+{
+  "name": "WayFi - WhatsApp Inbound (Evolution API)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "evolution-whatsapp",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-node-1",
+      "name": "Evolution API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "wayfi-whatsapp-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $json.body?.data?.key?.remoteJid || $json.data?.key?.remoteJid || 'UNKNOWN' }}\",\n  \"options\": {\n    \"delay\": 1200,\n    \"presence\": \"composing\"\n  },\n  \"text\": \"Hola! Soy el asistente de WayFi. Hemos recibido tu mensaje y registrado en el Mission Control.\"\n}",
+        "options": {}
+      },
+      "id": "http-node-2",
+      "name": "Send WhatsApp Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [550, 150],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/mission_control_logs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source\": \"EvolutionAPI\",\n  \"event_type\": \"SUCCESS\",\n  \"message\": \"Nuevo mensaje entrante procesado por n8n\",\n  \"metadata\": { \"payload\": {{ JSON.stringify($json) }} }\n}",
+        "options": {}
+      },
+      "id": "http-node-3",
+      "name": "Log to Mission Control",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [550, 450],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Evolution API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Log to Mission Control",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": true
+}

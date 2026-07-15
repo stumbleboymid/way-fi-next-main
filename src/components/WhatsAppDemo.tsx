@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
 import { 
   Zap, MessageSquare, Clock, Users, BarChart3, 
   ChevronLeft, Phone, MoreVertical, Send, Image as ImageIcon, X, 
-  Terminal, Building2, Package, Target, Play
+  Terminal, Building2, Package, Target, Play, RefreshCcw
 } from 'lucide-react';
 
 const SCENARIOS: any = {
@@ -41,6 +41,9 @@ export default function WhatsAppDemo() {
   const [isTyping, setIsTyping] = useState(false);
   const [activeScenario, setActiveScenario] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
+  const [isFinished, setIsFinished] = useState(false);
+  const containerRef = useRef(null);
+  const isInView = useInView(containerRef, { amount: 0.2 });
 
   const addLog = (msg: string) => {
     setLogs(prev => [...prev.slice(-4), `> ${msg}`]);
@@ -48,6 +51,7 @@ export default function WhatsAppDemo() {
 
   const startDemo = async (type: string) => {
     if (isTyping) return;
+    setIsFinished(false);
     setActiveScenario(type);
     setMessages([]);
     setLogs([]);
@@ -55,7 +59,7 @@ export default function WhatsAppDemo() {
 
     // User Message
     await new Promise(r => setTimeout(r, 500));
-    setMessages(prev => [...prev, { sender: 'user', text: SCENARIOS[type].userMsg }]);
+    setMessages(prev => [...prev, { sender: 'user', text: SCENARIOS[type].userMsg, timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) }]);
     addLog(`POST /api/v1/messages/incoming`);
 
     // Bot Response
@@ -67,10 +71,37 @@ export default function WhatsAppDemo() {
         setMessages(prev => [...prev, { ...step, timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) }]);
         addLog(`HTTP_200: Respuesta enviada con éxito.`);
     }
+    setIsFinished(true);
   };
 
+  const restartDemo = () => {
+    setMessages([]);
+    setIsFinished(false);
+    setIsTyping(false);
+    startDemo('propiedades');
+  };
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isInView) {
+      if (!activeScenario && !isTyping && !isFinished) {
+        startDemo('propiedades');
+      } else if (isFinished) {
+        timer = setTimeout(() => {
+          restartDemo();
+        }, 15000); // 15s pause after finished
+      }
+    } else {
+      setActiveScenario(null);
+      setMessages([]);
+      setIsFinished(false);
+      setIsTyping(false);
+    }
+    return () => { if (timer) clearTimeout(timer); };
+  }, [isInView, activeScenario, isFinished, isTyping]);
+
   return (
-    <div className="w-full py-24 bg-white/5 border-y border-white/5 relative overflow-hidden">
+    <div ref={containerRef} className="w-full py-24 bg-white/5 border-y border-white/5 relative overflow-hidden">
       <div className="container mx-auto px-6">
         <div className="max-w-6xl mx-auto flex flex-col lg:grid lg:grid-cols-12 gap-16 items-center">
             

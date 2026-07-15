@@ -72,7 +72,7 @@ export default function SandboxPlayground() {
     const [currentMilestone, setCurrentMilestone] = useState('');
     
     const containerRef = useRef<HTMLDivElement>(null);
-    const isInView = useInView(containerRef, { amount: 0.6 });
+    const isInView = useInView(containerRef, { amount: 0.2 });
     
     const waitTimerRef = useRef<NodeJS.Timeout | null>(null);
     const startTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -157,12 +157,24 @@ export default function SandboxPlayground() {
         };
     }, [isInView, isWaiting, activeStageIndex]);
 
-    // 4. Disparo inicial con delay de 3s
+    // 4. Disparo inicial con delay de 3s y reset a Inmuebles
     useEffect(() => {
-        if (isInView && !isSimulating && !isWaiting && progress === 0) {
-            startTimerRef.current = setTimeout(() => {
-                setIsSimulating(true);
-            }, 3000);
+        if (isInView) {
+            // Siempre intentamos iniciar si no hay nada activo
+            if (!isSimulating && !isWaiting && progress === 0) {
+                setActiveContextIndex(0);
+                setActiveStageIndex(0);
+                startTimerRef.current = setTimeout(() => {
+                    setIsSimulating(true);
+                }, 3000);
+            }
+        } else {
+            // Pausar y resetear si salimos de vista
+            setIsSimulating(false);
+            setIsWaiting(false);
+            setProgress(0);
+            if (startTimerRef.current) clearTimeout(startTimerRef.current);
+            if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
         }
         return () => { if (startTimerRef.current) clearTimeout(startTimerRef.current); };
     }, [isInView, isSimulating, isWaiting, progress]);

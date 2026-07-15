@@ -1,0 +1,277 @@
+{
+  "name": "WayFi - Growth Engine & Inbound (Final Fix)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "evolution-whatsapp",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Evolution API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [0, 300],
+      "webhookId": "wayfi-whatsapp-webhook"
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.body?.data?.key?.remoteJid || $json.data?.key?.remoteJid || '' }}",
+        "rules": {
+          "rules": [
+            {
+              "operation": "contains",
+              "value2": "2271009744"
+            }
+          ]
+        }
+      },
+      "id": "switch-1",
+      "name": "Es el Dueño?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=AIzaSyAX9o9ohp3Lv5960yBob--Lsu2jteQ7KG0",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Eres el Director de Marketing y Producción Audiovisual de WayFi (Consultoría de Automatización e IA). El CEO te acaba de dar esta idea/tema: '{{ $json.body?.data?.message?.conversation || $json.data?.message?.conversation || $json.body?.data?.message?.extendedTextMessage?.text }}'. Transforma esta idea en un 'Prompt de Generación de Video' ultra-descriptivo y cinemático. El prompt debe ser un solo párrafo en inglés, enfocado en lo visual, sin mencionar a WayFi directamente, ideal para dárselo a Google Veo. Hazlo épico.\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "gemini-ai",
+      "name": "Agente COO (Gemini AI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [500, 100]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "prompt_mejorado",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}"
+            },
+            {
+               "name": "remoteJid",
+               "value": "={{ $('Es el Dueño?').item.json.body?.data?.key?.remoteJid || $('Es el Dueño?').item.json.data?.key?.remoteJid }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-gemini",
+      "name": "Formatear Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [650, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/agent_jobs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c" },
+            { "name": "Authorization", "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"job_type\": \"GENERATE_VIDEO\",\n  \"prompt\": \"{{ $json.prompt_mejorado }}\",\n  \"requester_number\": \"{{ $json.remoteJid }}\"\n}",
+        "options": {}
+      },
+      "id": "http-insert-job",
+      "name": "Insertar Orden en Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [850, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "1BD426F39224-4556-AAA7-00FEC8F6174D" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $json.requester_number }}\",\n  \"text\": \"Entendido jefe. Gemini AI ha procesado tu instrucción. La orden de producción ha sido enviada al Agente 016 local.\"\n}",
+        "options": {}
+      },
+      "id": "http-reply-owner",
+      "name": "Notificar al Dueño",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1050, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "1BD426F39224-4556-AAA7-00FEC8F6174D" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $json.body?.data?.key?.remoteJid || $json.data?.key?.remoteJid }}\",\n  \"text\": \"¡Hola! Soy el asistente virtual de WayFi. Hemos recibido tu mensaje y un consultor te atenderá pronto.\"\n}",
+        "options": {}
+      },
+      "id": "http-reply-customer",
+      "name": "Respuesta a Cliente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [500, 400],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/mission_control_logs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c" },
+            { "name": "Authorization", "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source\": \"EvolutionAPI\",\n  \"event_type\": \"SUCCESS\",\n  \"message\": \"Mensaje de cliente recibido y registrado.\",\n  \"metadata\": { \"payload\": {{ JSON.stringify($json) }} }\n}",
+        "options": {}
+      },
+      "id": "http-log-mission-control",
+      "name": "Log Cliente Mission Control",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [500, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "prompt_mejorado",
+              "value": "Investigación semanal de mercado: Las últimas tendencias tecnológicas en Inteligencia Artificial y su impacto en la rentabilidad de las empresas B2B. Presentado por la consultoría WayFi."
+            },
+            {
+              "name": "remoteJid",
+              "value": "SYSTEM_CRON"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-cron-ai",
+      "name": "Investigación Semanal COO",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [500, -100]
+    }
+  ],
+  "connections": {
+    "Evolution API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Es el Dueño?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es el Dueño?": {
+      "main": [
+        [
+          {
+            "node": "Agente COO (Gemini AI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta a Cliente",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Cliente Mission Control",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente COO (Gemini AI)": {
+      "main": [
+        [
+          {
+            "node": "Formatear Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Prompt": {
+      "main": [
+        [
+          {
+            "node": "Insertar Orden en Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insertar Orden en Supabase": {
+      "main": [
+        [
+          {
+            "node": "Notificar al Dueño",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Investigación Semanal COO": {
+      "main": [
+        [
+          {
+            "node": "Insertar Orden en Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

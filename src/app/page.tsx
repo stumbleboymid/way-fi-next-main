@@ -8,7 +8,7 @@ import AICampaignSimulator from "@/components/AICampaignSimulator";
 import RealProjects from "@/components/RealProjects";
 import AIAgents from "@/components/AIAgents";
 import SandboxPlayground from "@/components/SandboxPlayground";
-import { Instagram, Linkedin, Twitter, MessageSquare } from "lucide-react";
+import { Instagram, Linkedin, MessageSquare, Facebook, Music2, X as XIcon } from "lucide-react";
 import Image from "next/image";
 
 export default function Home() {
@@ -73,14 +73,20 @@ export default function Home() {
               <div className="flex flex-col items-center md:items-start gap-4">
                 <span className="text-[10px] font-bold text-muted uppercase tracking-[0.2em] mb-2">Conecta con nosotros</span>
                 <div className="flex items-center gap-4">
-                  <a href="#" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
+                  <a href="https://www.facebook.com/profile.php?id=61590254998779" target="_blank" rel="noopener noreferrer" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
+                    <Facebook className="w-5 h-5" />
+                  </a>
+                  <a href="https://www.instagram.com/wayfi.com.mx/" target="_blank" rel="noopener noreferrer" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
                     <Instagram className="w-5 h-5" />
                   </a>
-                  <a href="#" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
+                  <a href="https://www.linkedin.com/in/wayfi/" target="_blank" rel="noopener noreferrer" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
                     <Linkedin className="w-5 h-5" />
                   </a>
-                  <a href="#" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
-                    <Twitter className="w-5 h-5" />
+                  <a href="https://www.tiktok.com/@wayficommx" target="_blank" rel="noopener noreferrer" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
+                    <Music2 className="w-5 h-5" />
+                  </a>
+                  <a href="https://x.com/wayfimx" target="_blank" rel="noopener noreferrer" className="w-11 h-11 glass rounded-full flex items-center justify-center text-muted hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-xl">
+                    <XIcon className="w-5 h-5" />
                   </a>
                 </div>
               </div>

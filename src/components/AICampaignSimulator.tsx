@@ -73,33 +73,50 @@ export default function AICampaignSimulator() {
         addLog("Ecosistema listo para despliegue.");
     };
 
-    // Auto-cycle platforms
-    useEffect(() => {
-        if (isInView && selection && !userInteracted) {
-            focusTimerRef.current = setTimeout(() => {
-                setIsAutoCycling(true);
-            }, 5000);
-        } else {
-            if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
-            setIsAutoCycling(false);
-        }
-        return () => { if (focusTimerRef.current) clearTimeout(focusTimerRef.current); };
-    }, [isInView, selection, userInteracted]);
+    // Auto-cycle logic with focus handling
+    const hasStartedRef = useRef(false);
 
     useEffect(() => {
-        if (isAutoCycling) {
-            cycleTimerRef.current = setInterval(() => {
-                setSocialPlatform(prev => {
-                    if (prev === 'fb') return 'ig';
-                    if (prev === 'ig') return 'tk';
-                    return 'fb';
-                });
-            }, 5000);
-        } else {
-            if (cycleTimerRef.current) clearInterval(cycleTimerRef.current);
+        let platformInterval: NodeJS.Timeout;
+        let startTimer: NodeJS.Timeout;
+
+        if (isInView && !userInteracted) {
+            // Auto-select car if nothing is selected yet
+            if (!selection && !hasStartedRef.current) {
+                startTimer = setTimeout(() => {
+                    setSelection('car');
+                    hasStartedRef.current = true;
+                }, 2000); 
+            }
+
+            // Start cycling platforms only if we have a selection
+            if (selection) {
+                platformInterval = setInterval(() => {
+                    setSocialPlatform(prev => {
+                        if (prev === 'fb') return 'ig';
+                        if (prev === 'ig') return 'tk';
+                        
+                        if (prev === 'tk') {
+                            setSelection(curr => (curr === 'car' ? 'house' : 'car'));
+                            return 'fb';
+                        }
+                        return 'fb';
+                    });
+                }, 6000);
+            }
+        } else if (!isInView) {
+            setSelection(null);
+            setSocialPlatform('fb');
+            setUserInteracted(false);
+            setLogs([]);
+            hasStartedRef.current = false;
         }
-        return () => { if (cycleTimerRef.current) clearInterval(cycleTimerRef.current); };
-    }, [isAutoCycling]);
+
+        return () => {
+            if (startTimer) clearTimeout(startTimer);
+            if (platformInterval) clearInterval(platformInterval);
+        };
+    }, [isInView, selection, userInteracted]);
 
     const handlePlatformClick = (p: 'fb' | 'ig' | 'tk') => {
         setSocialPlatform(p);

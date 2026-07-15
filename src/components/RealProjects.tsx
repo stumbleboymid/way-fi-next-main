@@ -15,7 +15,7 @@ function RealEstateDemo() {
     const [isTyping, setIsTyping] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
     const containerRef = useRef(null);
-    const isInView = useInView(containerRef, { amount: 0.5 });
+    const isInView = useInView(containerRef, { amount: 0.2 }); // More sensitive
     const flowIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
     const runFlow = async () => {
@@ -67,6 +67,11 @@ function RealEstateDemo() {
                     restartDemo();
                 }, 10000);
             }
+        } else {
+            // Reset when out of view
+            setMessages([]);
+            setIsFinished(false);
+            setIsTyping(false);
         }
         return () => {
             if (timer) clearTimeout(timer);
@@ -111,7 +116,7 @@ function RealEstateDemo() {
 function InsuranceDemo() {
     const [status, setStatus] = useState('idle'); // idle, uploading, extracting, ready
     const containerRef = useRef(null);
-    const isInView = useInView(containerRef, { amount: 0.5 });
+    const isInView = useInView(containerRef, { amount: 0.2 }); // More sensitive
     const [isFinished, setIsFinished] = useState(false);
     
     useEffect(() => {
@@ -124,6 +129,10 @@ function InsuranceDemo() {
                     restartDemo();
                 }, 10000);
             }
+        } else {
+            // Reset when out of view
+            setStatus('idle');
+            setIsFinished(false);
         }
         return () => {
             if (timer) clearTimeout(timer);
@@ -153,36 +162,79 @@ function InsuranceDemo() {
                 <button onClick={startDemo} className="px-4 py-2 bg-purple-500 text-white rounded-xl font-bold hover:bg-purple-600 transition-all flex items-center gap-2">
                     <Play size={12} fill="currentColor" /> Reiniciar
                 </button>
-            </div>
+                     <div className="flex-1 flex flex-col gap-4">
+                {/* Main Visualization Area */}
+                <div className={`flex-1 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all relative overflow-hidden ${status === 'ready' ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-slate-200 dark:border-white/10'}`}>
+                    
+                    {status === 'idle' && (
+                        <div className="flex flex-col items-center gap-3">
+                            <FileText size={32} className="text-slate-300" />
+                            <span className="text-slate-400 font-bold uppercase tracking-widest text-[9px]">Esperando Póliza/ID</span>
+                        </div>
+                    )}
 
-            <div className="flex-1 flex flex-col gap-4">
-                <div className={`p-8 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 transition-all relative overflow-hidden ${status === 'ready' ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-200 dark:border-white/10'}`}>
-                    {status === 'idle' && <><FileText size={32} className="text-slate-300" /><span className="text-slate-400">Esperando Póliza/ID</span></>}
                     {(status === 'uploading' || status === 'extracting') && (
                         <div className="flex flex-col items-center gap-4">
-                            <div className="w-32 h-44 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-white/10 relative overflow-hidden flex flex-col items-center justify-center">
-                                <FileText size={40} className="text-slate-300 mb-2" />
-                                <div className="text-[8px] font-black uppercase text-slate-400">poliza_seguro.pdf</div>
+                            <div className="w-24 h-32 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-white/10 relative overflow-hidden flex flex-col items-center justify-center">
+                                <FileText size={32} className="text-slate-300 mb-2" />
+                                <div className="text-[7px] font-black uppercase text-slate-400">poliza.pdf</div>
                                 <motion.div 
-                                    animate={{ y: [0, 150, 0] }}
+                                    animate={{ y: [0, 120, 0] }}
                                     transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
                                     className="absolute top-0 left-0 right-0 h-0.5 bg-cyan-500 shadow-[0_0_10px_#06b6d4] z-10"
                                 />
                             </div>
-                            <span className={status === 'uploading' ? 'text-purple-500 font-bold' : 'text-cyan-500 font-bold'}>
-                                {status === 'uploading' ? 'Cargando PDF...' : 'IA Escaneando...'}
+                            <span className={`text-[10px] font-black uppercase tracking-widest animate-pulse ${status === 'uploading' ? 'text-purple-500' : 'text-cyan-500'}`}>
+                                {status === 'uploading' ? 'Cargando...' : 'Extrayendo Datos...'}
                             </span>
                         </div>
                     )}
-                    {status === 'ready' && <><CheckCircle2 size={32} className="text-emerald-500" /><span className="text-emerald-500 font-bold text-center">¡Datos Extraídos! <br /> Cotización generada.</span></>}
+
+                    {status === 'ready' && (
+                        <motion.div 
+                            initial={{ opacity: 0, scale: 0.95 }} 
+                            animate={{ opacity: 1, scale: 1 }}
+                            className="w-full space-y-4 font-mono"
+                        >
+                            <div className="flex items-center justify-between border-b border-emerald-500/20 pb-2">
+                                <span className="text-[9px] text-emerald-500 font-black uppercase tracking-widest">Detalle de Extracción</span>
+                                <Cpu size={12} className="text-emerald-500" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                {[
+                                    { label: 'TITULAR', val: 'JUAN PÉREZ' },
+                                    { label: 'SUMA', val: '$2,500,000' },
+                                    { label: 'RIESGO', val: 'BAJO' },
+                                    { label: 'DESC.', val: '15%' }
+                                ].map((d, i) => (
+                                    <div key={i} className="bg-black/20 p-3 rounded-xl border border-white/5">
+                                        <p className="text-[8px] text-slate-400 mb-1">{d.label}</p>
+                                        <p className="text-[10px] text-cyan-400 font-bold">{d.val}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="p-3 bg-black/40 rounded-xl border border-emerald-500/20 text-[9px] text-emerald-400/80 leading-tight">
+                                {`{ "status": "verified", "engine": "wayfi-vision-v2" }`}
+                            </div>
+                        </motion.div>
+                    )}
                 </div>
 
-                {status === 'ready' && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-black/40 p-4 rounded-xl text-cyan-400 border border-emerald-500/20">
-                        {`{ "nombre": "Juan Pérez", "suma_asegurada": "$2,500,000", "riesgo": "bajo", "descuento_aplicado": "15%" }`}
-                    </motion.div>
-                )}
+                {/* Small Confirmation Area at Bottom */}
+                <AnimatePresence>
+                    {status === 'ready' && (
+                        <motion.div 
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="flex items-center justify-center gap-3 py-3 px-6 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl"
+                        >
+                            <CheckCircle2 size={16} className="text-emerald-500" />
+                            <span className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.2em]">Carga Exitosa y Confirmada</span>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
+        </div>
         </div>
     );
 }

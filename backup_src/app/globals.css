@@ -1,0 +1,97 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --accent-cyan: #0891b2;
+  --accent-purple: #7c3aed;
+  --card-bg: #ffffff;
+  --border-color: rgba(15, 23, 42, 0.08);
+  --selection: rgba(8, 145, 178, 0.1);
+  --text-muted: #64748b;
+  --glass-bg: rgba(255, 255, 255, 0.8);
+  --glass-border: rgba(15, 23, 42, 0.05);
+  --btn-bg: #0f172a;
+  --btn-text: #ffffff;
+
+  /* Brand Colors */
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark {
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --accent-cyan: #22d3ee;
+  --accent-purple: #a78bfa;
+  --card-bg: #1e293b;
+  --border-color: rgba(255, 255, 255, 0.06);
+  --selection: rgba(34, 211, 230, 0.15);
+  --text-muted: #94a3b8;
+  --glass-bg: rgba(30, 41, 59, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.04);
+  --btn-bg: #f8fafc;
+  --btn-text: #0f172a;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+  background-image: radial-gradient(circle at 1px 1px, var(--border-color) 1px, transparent 0);
+  background-size: 40px 40px;
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.bg-app {
+  background-color: var(--background);
+}
+
+.border-app {
+  border-color: var(--border-color);
+}
+
+/* Hyperframes Glassmorphism */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+/* Clean Neon Glows */
+.neon-cyan {
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);
+}
+
+.neon-purple {
+  box-shadow: 0 0 20px rgba(167, 139, 250, 0.15);
+}
+
+/* Scrollbar Stylized */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
