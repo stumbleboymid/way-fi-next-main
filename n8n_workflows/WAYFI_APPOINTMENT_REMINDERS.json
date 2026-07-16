@@ -1,0 +1,213 @@
+{
+  "name": "WayFi - Appointment Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-1",
+      "name": "Daily at 8:00 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const today = new Date();\nconst tzOffset = -6 * 60; // CST (GMT-6)\nconst localToday = new Date(today.getTime() + tzOffset * 60000);\nconst localTomorrow = new Date(localToday.getTime() + 86400000);\n\nreturn {\n  today: localToday.toISOString().split('T')[0],\n  tomorrow: localTomorrow.toISOString().split('T')[0]\n};"
+      },
+      "id": "code-node-1",
+      "name": "Calculate Dates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/leads?select=*&or=(appointment_date.eq.{{ $json.today }},appointment_date.eq.{{ $json.tomorrow }})",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wZ7-Aml6i3c"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "supabase-query-1",
+      "name": "Fetch Upcoming Appointments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitBy": "={{ $json }}",
+        "options": {}
+      },
+      "id": "split-in-batches-1",
+      "name": "Split in Batches",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "date-check-1",
+              "leftValue": "={{ $json.appointment_date }}",
+              "rightValue": "={{ $('Calculate Dates').item.json.today }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "switch-date-1",
+      "name": "Is Today?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"522271009744\",\n  \"text\": \"🚨 *Recordatorio de Cita para HOY!*\\n\\n👤 *Nombre:* {{ $json.full_name }}\\n🏢 *Empresa:* {{ $json.company }}\\n📱 *WhatsApp:* {{ $json.phone }}\\n📧 *Email:* {{ $json.email }}\\n⏰ *Hora:* {{ $json.appointment_time }}\\n\\n¡Prepárate para la sesión!\"\n}",
+        "options": {}
+      },
+      "id": "whatsapp-today-1",
+      "name": "Notify Today",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1300, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"522271009744\",\n  \"text\": \"⏰ *Recordatorio de Cita para MAÑANA!*\\n\\n👤 *Nombre:* {{ $json.full_name }}\\n🏢 *Empresa:* {{ $json.company }}\\n📱 *WhatsApp:* {{ $json.phone }}\\n📧 *Email:* {{ $json.email }}\\n⏰ *Hora:* {{ $json.appointment_time }}\\n\\nLa sesión estratégica está programada para mañana.\"\n}",
+        "options": {}
+      },
+      "id": "whatsapp-tomorrow-1",
+      "name": "Notify Tomorrow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1300, 400]
+    }
+  ],
+  "connections": {
+    "Daily at 8:00 AM": {
+      "main": [
+        [
+          {
+            "node": "Calculate Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Dates": {
+      "main": [
+        [
+          {
+            "node": "Fetch Upcoming Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Upcoming Appointments": {
+      "main": [
+        [
+          {
+            "node": "Split in Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split in Batches": {
+      "main": [
+        [
+          {
+            "node": "Is Today?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Today?": {
+      "main": [
+        [
+          {
+            "node": "Notify Today",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Tomorrow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": true
+}

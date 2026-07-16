@@ -26,7 +26,9 @@ export async function POST(req: Request) {
                     email: email,
                     notes: `Empresa: ${company} | Fecha: ${date} | Hora: ${time || 'N/A'}`,
                     intent: intent || 'Auditoría Solicitada',
-                    status: 'new'
+                    status: 'new',
+                    appointment_date: date,
+                    appointment_time: time || null
                 }
             ])
             .select();
