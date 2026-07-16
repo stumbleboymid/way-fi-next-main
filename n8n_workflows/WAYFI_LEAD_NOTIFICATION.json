@@ -1,0 +1,289 @@
+{
+  "updatedAt": "2026-07-16T00:56:03.631Z",
+  "createdAt": "2026-07-16T00:56:03.631Z",
+  "id": "LrWf7Hsoq0G6P17d",
+  "name": "WayFi - New Lead Notification",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "ln-webhook-1",
+      "name": "New Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "esba",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "wayfi-lead-notification-webhook"
+    },
+    {
+      "id": "ln-notify-owner",
+      "name": "WhatsApp al Dueño",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        500,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"522271009744\",\n  \"options\": { \"delay\": 1000 },\n  \"text\": \"🚀 *Nuevo Lead en Way-FI!*\\n\\n👤 *Nombre:* {{ $json.body?.name || $json.name }}\\n🏢 *Empresa:* {{ $json.body?.company || $json.company }}\\n📱 *WhatsApp:* {{ $json.body?.phone || $json.phone }}\\n📧 *Email:* {{ $json.body?.email || $json.email }}\\n📅 *Fecha:* {{ $json.body?.date || $json.date }}\\n⏰ *Hora:* {{ $json.body?.time || $json.time }}\\n\\n_Agendado desde Way-FI ConciergeBot_\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "ln-save-supabase",
+      "name": "Log en Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        500,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/agent_logs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"session_id\": \"lead_notification\",\n  \"node_name\": \"New Lead\",\n  \"message\": \"Lead capturado desde web\",\n  \"data\": {{ JSON.stringify($json.body || $json) }}\n}",
+        "options": {},
+        "onError": "continueRegularOutput"
+      }
+    }
+  ],
+  "connections": {
+    "New Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp al Dueño",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log en Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "2423ecc0-25b5-4356-b1d0-a7646e772901",
+  "activeVersionId": "2423ecc0-25b5-4356-b1d0-a7646e772901",
+  "versionCounter": 3,
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-07-16T00:56:03.635Z",
+      "createdAt": "2026-07-16T00:56:03.635Z",
+      "role": "workflow:owner",
+      "workflowId": "LrWf7Hsoq0G6P17d",
+      "projectId": "HTe09IxiD084wtl6",
+      "project": {
+        "updatedAt": "2026-07-16T00:13:36.928Z",
+        "createdAt": "2026-06-01T09:37:12.126Z",
+        "id": "HTe09IxiD084wtl6",
+        "name": "Carlos Benjume <cheekscare@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "creatorId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+        "projectRelations": [
+          {
+            "updatedAt": "2026-06-01T09:37:12.126Z",
+            "createdAt": "2026-06-01T09:37:12.126Z",
+            "userId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+            "projectId": "HTe09IxiD084wtl6",
+            "user": {
+              "updatedAt": "2026-07-16T00:56:29.000Z",
+              "createdAt": "2026-06-01T09:37:09.931Z",
+              "id": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+              "email": "cheekscare@gmail.com",
+              "firstName": "Carlos",
+              "lastName": "Benjume",
+              "personalizationAnswers": {
+                "version": "v4",
+                "personalization_survey_submitted_at": "2026-07-16T00:13:45.760Z",
+                "personalization_survey_n8n_version": "2.7.1"
+              },
+              "settings": {
+                "userActivated": false
+              },
+              "disabled": false,
+              "mfaEnabled": false,
+              "lastActiveAt": "0NaN-aN-aN",
+              "isPending": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tags": [],
+  "activeVersion": {
+    "updatedAt": "2026-07-16T00:56:03.648Z",
+    "createdAt": "2026-07-16T00:56:03.648Z",
+    "versionId": "2423ecc0-25b5-4356-b1d0-a7646e772901",
+    "workflowId": "LrWf7Hsoq0G6P17d",
+    "nodes": [
+      {
+        "id": "ln-webhook-1",
+        "name": "New Lead Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [
+          250,
+          300
+        ],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "esba",
+          "responseMode": "onReceived",
+          "options": {}
+        },
+        "webhookId": "wayfi-lead-notification-webhook"
+      },
+      {
+        "id": "ln-notify-owner",
+        "name": "WhatsApp al Dueño",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          500,
+          200
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"number\": \"522271009744\",\n  \"options\": { \"delay\": 1000 },\n  \"text\": \"🚀 *Nuevo Lead en Way-FI!*\\n\\n👤 *Nombre:* {{ $json.body?.name || $json.name }}\\n🏢 *Empresa:* {{ $json.body?.company || $json.company }}\\n📱 *WhatsApp:* {{ $json.body?.phone || $json.phone }}\\n📧 *Email:* {{ $json.body?.email || $json.email }}\\n📅 *Fecha:* {{ $json.body?.date || $json.date }}\\n⏰ *Hora:* {{ $json.body?.time || $json.time }}\\n\\n_Agendado desde Way-FI ConciergeBot_\"\n}",
+          "options": {}
+        }
+      },
+      {
+        "id": "ln-save-supabase",
+        "name": "Log en Supabase",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          500,
+          420
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/agent_logs",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"session_id\": \"lead_notification\",\n  \"node_name\": \"New Lead\",\n  \"message\": \"Lead capturado desde web\",\n  \"data\": {{ JSON.stringify($json.body || $json) }}\n}",
+          "options": {},
+          "onError": "continueRegularOutput"
+        }
+      }
+    ],
+    "connections": {
+      "New Lead Webhook": {
+        "main": [
+          [
+            {
+              "node": "WhatsApp al Dueño",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Log en Supabase",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Carlos Benjume",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "workflowPublishHistory": [
+      {
+        "createdAt": "2026-07-16T00:56:05.740Z",
+        "id": 3,
+        "workflowId": "LrWf7Hsoq0G6P17d",
+        "versionId": "2423ecc0-25b5-4356-b1d0-a7646e772901",
+        "event": "activated",
+        "userId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8"
+      }
+    ]
+  }
+}

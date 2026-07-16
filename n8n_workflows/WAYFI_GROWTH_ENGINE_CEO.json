@@ -1,0 +1,455 @@
+{
+  "updatedAt": "2026-07-16T00:56:03.327Z",
+  "createdAt": "2026-07-16T00:56:03.327Z",
+  "id": "nVdTDqvqzGgkEWll",
+  "name": "WayFi - Growth Engine (CEO)",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "ge-webhook-1",
+      "name": "Evolution API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "evolution-whatsapp",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "wayfi-growth-engine-webhook"
+    },
+    {
+      "id": "ge-switch-1",
+      "name": "Es el Dueño?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        450,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "owner-check",
+              "leftValue": "={{ $json.body?.data?.key?.remoteJid || $json.data?.key?.remoteJid || \"\" }}",
+              "rightValue": "2271009744",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ge-gemini-coo",
+      "name": "Agente COO (Gemini AI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        700,
+        150
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyCnQSwwQmaZUU-ZOwC4CwziKm14UhE1xBI",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"Eres el COO de Way-FI. El CEO te da esta instrucción: '{{ $json.body?.data?.message?.conversation || $json.data?.message?.conversation }}'. Responde con un plan de acción concreto y ejecutable en máx 3 puntos.\"\n    }]\n  }]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "ge-notify-owner",
+      "name": "Notificar al Dueño",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        950,
+        150
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"522271009744\",\n  \"text\": \"🤖 *COO IA:*\\n\\n{{ $json.candidates[0].content.parts[0].text }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "ge-log-supabase",
+      "name": "Log Mission Control",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        700,
+        450
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/agent_logs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"session_id\": \"growth_engine\",\n  \"node_name\": \"Evolution API Inbound\",\n  \"message\": \"Mensaje de cliente recibido\",\n  \"data\": {{ JSON.stringify($json) }}\n}",
+        "options": {},
+        "onError": "continueRegularOutput"
+      }
+    }
+  ],
+  "connections": {
+    "Evolution API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Es el Dueño?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es el Dueño?": {
+      "main": [
+        [
+          {
+            "node": "Agente COO (Gemini AI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Mission Control",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente COO (Gemini AI)": {
+      "main": [
+        [
+          {
+            "node": "Notificar al Dueño",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "31813a45-9195-4e72-be46-8e3ee936a1cb",
+  "activeVersionId": "31813a45-9195-4e72-be46-8e3ee936a1cb",
+  "versionCounter": 3,
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-07-16T00:56:03.332Z",
+      "createdAt": "2026-07-16T00:56:03.332Z",
+      "role": "workflow:owner",
+      "workflowId": "nVdTDqvqzGgkEWll",
+      "projectId": "HTe09IxiD084wtl6",
+      "project": {
+        "updatedAt": "2026-07-16T00:13:36.928Z",
+        "createdAt": "2026-06-01T09:37:12.126Z",
+        "id": "HTe09IxiD084wtl6",
+        "name": "Carlos Benjume <cheekscare@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "creatorId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+        "projectRelations": [
+          {
+            "updatedAt": "2026-06-01T09:37:12.126Z",
+            "createdAt": "2026-06-01T09:37:12.126Z",
+            "userId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+            "projectId": "HTe09IxiD084wtl6",
+            "user": {
+              "updatedAt": "2026-07-16T00:56:28.000Z",
+              "createdAt": "2026-06-01T09:37:09.931Z",
+              "id": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+              "email": "cheekscare@gmail.com",
+              "firstName": "Carlos",
+              "lastName": "Benjume",
+              "personalizationAnswers": {
+                "version": "v4",
+                "personalization_survey_submitted_at": "2026-07-16T00:13:45.760Z",
+                "personalization_survey_n8n_version": "2.7.1"
+              },
+              "settings": {
+                "userActivated": false
+              },
+              "disabled": false,
+              "mfaEnabled": false,
+              "lastActiveAt": "0NaN-aN-aN",
+              "isPending": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tags": [],
+  "activeVersion": {
+    "updatedAt": "2026-07-16T00:56:03.422Z",
+    "createdAt": "2026-07-16T00:56:03.422Z",
+    "versionId": "31813a45-9195-4e72-be46-8e3ee936a1cb",
+    "workflowId": "nVdTDqvqzGgkEWll",
+    "nodes": [
+      {
+        "id": "ge-webhook-1",
+        "name": "Evolution API Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [
+          250,
+          300
+        ],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "evolution-whatsapp",
+          "responseMode": "onReceived",
+          "options": {}
+        },
+        "webhookId": "wayfi-growth-engine-webhook"
+      },
+      {
+        "id": "ge-switch-1",
+        "name": "Es el Dueño?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2,
+        "position": [
+          450,
+          300
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": false,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "id": "owner-check",
+                "leftValue": "={{ $json.body?.data?.key?.remoteJid || $json.data?.key?.remoteJid || \"\" }}",
+                "rightValue": "2271009744",
+                "operator": {
+                  "type": "string",
+                  "operation": "contains"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "ge-gemini-coo",
+        "name": "Agente COO (Gemini AI)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          700,
+          150
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyCnQSwwQmaZUU-ZOwC4CwziKm14UhE1xBI",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"Eres el COO de Way-FI. El CEO te da esta instrucción: '{{ $json.body?.data?.message?.conversation || $json.data?.message?.conversation }}'. Responde con un plan de acción concreto y ejecutable en máx 3 puntos.\"\n    }]\n  }]\n}",
+          "options": {}
+        }
+      },
+      {
+        "id": "ge-notify-owner",
+        "name": "Notificar al Dueño",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          950,
+          150
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"number\": \"522271009744\",\n  \"text\": \"🤖 *COO IA:*\\n\\n{{ $json.candidates[0].content.parts[0].text }}\"\n}",
+          "options": {}
+        }
+      },
+      {
+        "id": "ge-log-supabase",
+        "name": "Log Mission Control",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          700,
+          450
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/agent_logs",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"session_id\": \"growth_engine\",\n  \"node_name\": \"Evolution API Inbound\",\n  \"message\": \"Mensaje de cliente recibido\",\n  \"data\": {{ JSON.stringify($json) }}\n}",
+          "options": {},
+          "onError": "continueRegularOutput"
+        }
+      }
+    ],
+    "connections": {
+      "Evolution API Webhook": {
+        "main": [
+          [
+            {
+              "node": "Es el Dueño?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Es el Dueño?": {
+        "main": [
+          [
+            {
+              "node": "Agente COO (Gemini AI)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Log Mission Control",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agente COO (Gemini AI)": {
+        "main": [
+          [
+            {
+              "node": "Notificar al Dueño",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Carlos Benjume",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "workflowPublishHistory": [
+      {
+        "createdAt": "2026-07-16T00:56:05.251Z",
+        "id": 2,
+        "workflowId": "nVdTDqvqzGgkEWll",
+        "versionId": "31813a45-9195-4e72-be46-8e3ee936a1cb",
+        "event": "activated",
+        "userId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8"
+      }
+    ]
+  }
+}

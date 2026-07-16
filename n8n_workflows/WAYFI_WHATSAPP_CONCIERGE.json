@@ -1,0 +1,627 @@
+{
+  "updatedAt": "2026-07-16T00:56:02.332Z",
+  "createdAt": "2026-07-16T00:56:02.332Z",
+  "id": "D0aW73c510NfFSlb",
+  "name": "WayFi - WhatsApp Concierge IA",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "wh-concierge-1",
+      "name": "Evolution API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wayfi-concierge",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "wayfi-concierge-webhook"
+    },
+    {
+      "id": "if-ignore-self",
+      "name": "Ignorar Mensajes Propios",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        450,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "self-check",
+              "leftValue": "={{ ($json.body?.data?.key?.fromMe || $json.data?.key?.fromMe) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "extract-msg",
+      "name": "Extraer Mensaje",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [
+        650,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [
+            {
+              "name": "remoteJid",
+              "stringValue": "={{ $json.body?.data?.key?.remoteJid || $json.data?.key?.remoteJid || \"\" }}"
+            },
+            {
+              "name": "messageText",
+              "stringValue": "={{ $json.body?.data?.message?.conversation || $json.data?.message?.conversation || $json.body?.data?.message?.extendedTextMessage?.text || $json.data?.message?.extendedTextMessage?.text || \"\" }}"
+            },
+            {
+              "name": "senderName",
+              "stringValue": "={{ $json.body?.data?.pushName || $json.data?.pushName || \"Cliente\" }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "gemini-wa",
+      "name": "Gemini - Concierge IA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        900,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyCnQSwwQmaZUU-ZOwC4CwziKm14UhE1xBI",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"role\": \"user\",\n    \"parts\": [{ \"text\": \"{{ $json.messageText }}\" }]\n  }],\n  \"systemInstruction\": {\n    \"parts\": [{ \"text\": \"Eres el Agente Concierge de Way-FI por WhatsApp. Way-FI es una agencia de Ecosistemas Digitales que une Desarrollo Web, automatizaciones n8n y estrategias de Ads para hacer crecer negocios de forma automática.\\n\\nREGLAS:\\n1. TONO: Profesional, consultivo, persuasivo, orientado a conversión. Respuestas cortas y directas (máx 3 párrafos) ideales para WhatsApp.\\n2. PRECIOS (en MXN):\\n   - Starter Trial: 14 días GRATIS\\n   - Agency Focus: $1,499 MXN/mes\\n   - Custom Core: desde $4,999 MXN pago único\\n3. OBJETIVO: Persuadir al usuario de agendar una auditoría gratuita. Si el usuario muestra interés, invítalo a visitar wayfi.com.mx o a responder con su nombre y empresa para que el equipo lo contacte.\\n4. LÍMITES: Solo responde sobre Way-FI y sus servicios de automatización/desarrollo. Si preguntan algo fuera de tema, redirige amablemente a los servicios.\\n5. FORMATO: Responde en texto plano (sin JSON). Usa emojis con moderación para WhatsApp. Máximo 200 palabras por mensaje.\" }]\n  },\n  \"generationConfig\": {\n    \"temperature\": 0.3,\n    \"maxOutputTokens\": 300\n  }\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "extract-gemini-reply",
+      "name": "Extraer Respuesta Gemini",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [
+            {
+              "name": "reply",
+              "stringValue": "={{ $json.candidates[0].content.parts[0].text }}"
+            },
+            {
+              "name": "remoteJid",
+              "stringValue": "={{ $(\"Extraer Mensaje\").item.json.remoteJid }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-wa-reply",
+      "name": "Responder por WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1300,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $json.remoteJid }}\",\n  \"options\": { \"delay\": 1500, \"presence\": \"composing\" },\n  \"text\": \"{{ $json.reply }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "save-lead-supabase",
+      "name": "Guardar en Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1300,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"phone\": \"{{ $(\"Extraer Mensaje\").item.json.remoteJid }}\",\n  \"full_name\": \"{{ $(\"Extraer Mensaje\").item.json.senderName }}\",\n  \"intent\": \"WhatsApp Inbound\",\n  \"status\": \"new\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false
+            }
+          }
+        },
+        "onError": "continueRegularOutput"
+      }
+    }
+  ],
+  "connections": {
+    "Evolution API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ignorar Mensajes Propios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ignorar Mensajes Propios": {
+      "main": [
+        [
+          {
+            "node": "Extraer Mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer Mensaje": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Concierge IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Concierge IA": {
+      "main": [
+        [
+          {
+            "node": "Extraer Respuesta Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer Respuesta Gemini": {
+      "main": [
+        [
+          {
+            "node": "Responder por WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Guardar en Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "ae5ea652-c77a-41ad-8246-b887a0fd653f",
+  "activeVersionId": "ae5ea652-c77a-41ad-8246-b887a0fd653f",
+  "versionCounter": 3,
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-07-16T00:56:02.433Z",
+      "createdAt": "2026-07-16T00:56:02.433Z",
+      "role": "workflow:owner",
+      "workflowId": "D0aW73c510NfFSlb",
+      "projectId": "HTe09IxiD084wtl6",
+      "project": {
+        "updatedAt": "2026-07-16T00:13:36.928Z",
+        "createdAt": "2026-06-01T09:37:12.126Z",
+        "id": "HTe09IxiD084wtl6",
+        "name": "Carlos Benjume <cheekscare@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "creatorId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+        "projectRelations": [
+          {
+            "updatedAt": "2026-06-01T09:37:12.126Z",
+            "createdAt": "2026-06-01T09:37:12.126Z",
+            "userId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+            "projectId": "HTe09IxiD084wtl6",
+            "user": {
+              "updatedAt": "2026-07-16T00:56:29.000Z",
+              "createdAt": "2026-06-01T09:37:09.931Z",
+              "id": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8",
+              "email": "cheekscare@gmail.com",
+              "firstName": "Carlos",
+              "lastName": "Benjume",
+              "personalizationAnswers": {
+                "version": "v4",
+                "personalization_survey_submitted_at": "2026-07-16T00:13:45.760Z",
+                "personalization_survey_n8n_version": "2.7.1"
+              },
+              "settings": {
+                "userActivated": false
+              },
+              "disabled": false,
+              "mfaEnabled": false,
+              "lastActiveAt": "0NaN-aN-aN",
+              "isPending": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tags": [],
+  "activeVersion": {
+    "updatedAt": "2026-07-16T00:56:02.542Z",
+    "createdAt": "2026-07-16T00:56:02.542Z",
+    "versionId": "ae5ea652-c77a-41ad-8246-b887a0fd653f",
+    "workflowId": "D0aW73c510NfFSlb",
+    "nodes": [
+      {
+        "id": "wh-concierge-1",
+        "name": "Evolution API Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [
+          250,
+          300
+        ],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "wayfi-concierge",
+          "responseMode": "onReceived",
+          "options": {}
+        },
+        "webhookId": "wayfi-concierge-webhook"
+      },
+      {
+        "id": "if-ignore-self",
+        "name": "Ignorar Mensajes Propios",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2,
+        "position": [
+          450,
+          300
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": false,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "id": "self-check",
+                "leftValue": "={{ ($json.body?.data?.key?.fromMe || $json.data?.key?.fromMe) }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "notEquals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "extract-msg",
+        "name": "Extraer Mensaje",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3,
+        "position": [
+          650,
+          200
+        ],
+        "parameters": {
+          "mode": "manual",
+          "fields": {
+            "values": [
+              {
+                "name": "remoteJid",
+                "stringValue": "={{ $json.body?.data?.key?.remoteJid || $json.data?.key?.remoteJid || \"\" }}"
+              },
+              {
+                "name": "messageText",
+                "stringValue": "={{ $json.body?.data?.message?.conversation || $json.data?.message?.conversation || $json.body?.data?.message?.extendedTextMessage?.text || $json.data?.message?.extendedTextMessage?.text || \"\" }}"
+              },
+              {
+                "name": "senderName",
+                "stringValue": "={{ $json.body?.data?.pushName || $json.data?.pushName || \"Cliente\" }}"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "gemini-wa",
+        "name": "Gemini - Concierge IA",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          900,
+          200
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyCnQSwwQmaZUU-ZOwC4CwziKm14UhE1xBI",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"contents\": [{\n    \"role\": \"user\",\n    \"parts\": [{ \"text\": \"{{ $json.messageText }}\" }]\n  }],\n  \"systemInstruction\": {\n    \"parts\": [{ \"text\": \"Eres el Agente Concierge de Way-FI por WhatsApp. Way-FI es una agencia de Ecosistemas Digitales que une Desarrollo Web, automatizaciones n8n y estrategias de Ads para hacer crecer negocios de forma automática.\\n\\nREGLAS:\\n1. TONO: Profesional, consultivo, persuasivo, orientado a conversión. Respuestas cortas y directas (máx 3 párrafos) ideales para WhatsApp.\\n2. PRECIOS (en MXN):\\n   - Starter Trial: 14 días GRATIS\\n   - Agency Focus: $1,499 MXN/mes\\n   - Custom Core: desde $4,999 MXN pago único\\n3. OBJETIVO: Persuadir al usuario de agendar una auditoría gratuita. Si el usuario muestra interés, invítalo a visitar wayfi.com.mx o a responder con su nombre y empresa para que el equipo lo contacte.\\n4. LÍMITES: Solo responde sobre Way-FI y sus servicios de automatización/desarrollo. Si preguntan algo fuera de tema, redirige amablemente a los servicios.\\n5. FORMATO: Responde en texto plano (sin JSON). Usa emojis con moderación para WhatsApp. Máximo 200 palabras por mensaje.\" }]\n  },\n  \"generationConfig\": {\n    \"temperature\": 0.3,\n    \"maxOutputTokens\": 300\n  }\n}",
+          "options": {}
+        }
+      },
+      {
+        "id": "extract-gemini-reply",
+        "name": "Extraer Respuesta Gemini",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3,
+        "position": [
+          1100,
+          200
+        ],
+        "parameters": {
+          "mode": "manual",
+          "fields": {
+            "values": [
+              {
+                "name": "reply",
+                "stringValue": "={{ $json.candidates[0].content.parts[0].text }}"
+              },
+              {
+                "name": "remoteJid",
+                "stringValue": "={{ $(\"Extraer Mensaje\").item.json.remoteJid }}"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "send-wa-reply",
+        "name": "Responder por WhatsApp",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          1300,
+          200
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://armanda-tetrahydric-bouncingly.ngrok-free.dev/message/sendText/tioko",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "1BD426F39224-4556-AAA7-00FEC8F6174D"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"number\": \"{{ $json.remoteJid }}\",\n  \"options\": { \"delay\": 1500, \"presence\": \"composing\" },\n  \"text\": \"{{ $json.reply }}\"\n}",
+          "options": {}
+        }
+      },
+      {
+        "id": "save-lead-supabase",
+        "name": "Guardar en Supabase",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          1300,
+          400
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://aiqlamraglzlnftyiybj.supabase.co/rest/v1/leads",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcWxhbXJhZ2x6bG5mdHlpeWJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDM4OTgyMCwiZXhwIjoyMDc1OTY1ODIwfQ.4Q-O9Ud1latId5k19ymCnkg1scM1kBO8wz7-Aml6i3c"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Prefer",
+                "value": "return=minimal"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"phone\": \"{{ $(\"Extraer Mensaje\").item.json.remoteJid }}\",\n  \"full_name\": \"{{ $(\"Extraer Mensaje\").item.json.senderName }}\",\n  \"intent\": \"WhatsApp Inbound\",\n  \"status\": \"new\"\n}",
+          "options": {
+            "response": {
+              "response": {
+                "fullResponse": false
+              }
+            }
+          },
+          "onError": "continueRegularOutput"
+        }
+      }
+    ],
+    "connections": {
+      "Evolution API Webhook": {
+        "main": [
+          [
+            {
+              "node": "Ignorar Mensajes Propios",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Ignorar Mensajes Propios": {
+        "main": [
+          [
+            {
+              "node": "Extraer Mensaje",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extraer Mensaje": {
+        "main": [
+          [
+            {
+              "node": "Gemini - Concierge IA",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Gemini - Concierge IA": {
+        "main": [
+          [
+            {
+              "node": "Extraer Respuesta Gemini",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extraer Respuesta Gemini": {
+        "main": [
+          [
+            {
+              "node": "Responder por WhatsApp",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Guardar en Supabase",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Carlos Benjume",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "workflowPublishHistory": [
+      {
+        "createdAt": "2026-07-16T00:56:04.759Z",
+        "id": 1,
+        "workflowId": "D0aW73c510NfFSlb",
+        "versionId": "ae5ea652-c77a-41ad-8246-b887a0fd653f",
+        "event": "activated",
+        "userId": "2ff6a397-7407-4dee-89f2-ea2eae1fa0d8"
+      }
+    ]
+  }
+}
