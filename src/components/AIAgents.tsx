@@ -9,21 +9,21 @@ const agents = [
     {
         name: "Eco-Consultora",
         role: "Administración & Estrategia",
-        image: "/images/way-fi/CONSULTORA MODELO.png",
+        image: "/images/way-fi/consultora-modelo.png",
         description: "Especialista en gestión de agendas, citas y atención al cliente 24/7. Su aliado en la primera línea de contacto.",
         color: "cyan"
     },
     {
         name: "Orquestador N8N",
         role: "Automatización de Procesos",
-        image: "/images/way-fi/MODELO N8N.png",
+        image: "/images/way-fi/modelo-n8n.png",
         description: "Motor de lógica pura. Conecta sus herramientas favoritas y automatiza flujos de trabajo complejos.",
         color: "purple"
     },
     {
         name: "Ingeniero Full-Stack",
         role: "Desarrollo & Despliegue",
-        image: "/images/way-fi/FULL STRACK MODELO.png",
+        image: "/images/way-fi/full-strack-modelo.png",
         description: "Transforma requerimientos en arquitecturas escalables. Desde el Frontend hasta el despliegue automático.",
         color: "emerald"
     }
